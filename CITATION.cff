@@ -1,0 +1,54 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "OMOP-CDM to CDISC SDTM/ADaM ETL Framework"
+version: 1.0.0
+date-released: 2026-01-15
+abstract: "A comprehensive, validated ETL framework for converting healthcare data from OMOP Common Data Model (CDM) v5.4 to CDISC SDTM and ADaM standards, with specialized support for oncology research including breast cancer studies."
+authors:
+  - family-names: "OMOP-CDISC ETL"
+    given-names: "Project Team"
+repository-code: "https://github.com/[username]/omop-to-cdisc-etl"
+license: MIT
+keywords:
+  - OMOP
+  - CDISC
+  - SDTM
+  - ADaM
+  - ETL
+  - healthcare data
+  - clinical trials
+  - real-world evidence
+  - oncology
+  - breast cancer
+  - data standardization
+  - observational research
+  - OHDSI
+
+references:
+  - type: article
+    authors:
+      - family-names: "Roddy"
+        given-names: "W."
+    title: "Converting clinical trial data between CDISC SDTM and OMOP CDM"
+    year: 2018
+    publisher: ResearchGate
+    url: "https://www.researchgate.net/publication/340416860"
+    
+  - type: article
+    authors:
+      - family-names: "Anderson"
+        given-names: "W."
+    title: "From OMOP to CDISC SDTM: Successes, Challenges, and Future Opportunities"
+    year: 2023
+    conference: "OHDSI Symposium"
+    url: "https://www.ohdsi.org/wp-content/uploads/2023/10/3-AndersonBriefreport-Wes-Anderson.pdf"
+    
+  - type: article
+    authors:
+      - family-names: "Belenkaya"
+        given-names: "R."
+    title: "Extending the OMOP Common Data Model and Standardized Vocabularies to Support Observational Cancer Research"
+    year: 2021
+    journal: "JCO Clinical Cancer Informatics"
+    doi: "10.1200/CCI.20.00079"

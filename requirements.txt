@@ -1,0 +1,69 @@
+# OMOP to CDISC ETL - Python Requirements
+
+# Core dependencies
+pandas>=1.5.0
+numpy>=1.23.0
+sqlalchemy>=2.0.0
+pyyaml>=6.0
+
+# Database drivers
+psycopg2-binary>=2.9.0  # PostgreSQL
+pyodbc>=4.0.39          # MS SQL Server (optional)
+cx_Oracle>=8.3.0        # Oracle (optional)
+
+# Data manipulation
+openpyxl>=3.1.0         # Excel support
+xlrd>=2.0.1             # Excel reading
+python-dateutil>=2.8.0
+
+# SAS file support
+pyreadstat>=1.2.0       # Read/Write SAS files
+sas7bdat>=2.2.3         # Read SAS7BDAT files
+
+# XPT (SAS Transport) support
+xport>=3.3.0
+
+# Validation
+jsonschema>=4.17.0
+cerberus>=1.3.5
+
+# Logging and monitoring
+colorlog>=6.7.0
+tqdm>=4.65.0
+
+# Configuration
+python-dotenv>=1.0.0
+configparser>=6.0.0
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+
+# Data quality
+great_expectations>=0.17.0  # Optional but recommended
+
+# Medical coding
+# For terminology mapping
+requests>=2.31.0
+
+# Parallel processing
+joblib>=1.3.0
+
+# CLI interface
+click>=8.1.0
+rich>=13.0.0           # Rich terminal output
+
+# Documentation
+sphinx>=7.0.0          # Optional for documentation
+
+# Type checking
+mypy>=1.5.0            # Optional for development
+
+# Code formatting
+black>=23.7.0          # Optional for development
+flake8>=6.1.0          # Optional for development
+
+# Jupyter support (for development/testing)
+jupyter>=1.0.0         # Optional
+ipykernel>=6.25.0      # Optional

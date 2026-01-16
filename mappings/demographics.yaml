@@ -1,0 +1,347 @@
+# Demographics (DM) Domain Mapping
+# Maps OMOP PERSON table to SDTM DM domain
+
+domain: DM
+description: "Demographics - Subject characteristics"
+source_tables:
+  primary: person
+  supplemental:
+    - observation_period
+    - location
+    - death
+    - concept
+
+# Variable Mappings
+variables:
+  # Identifiers
+  STUDYID:
+    source: constant
+    value: "{study_id}"
+    description: "Study Identifier"
+    required: true
+    
+  DOMAIN:
+    source: constant
+    value: "DM"
+    description: "Domain Abbreviation"
+    required: true
+    
+  USUBJID:
+    source: derived
+    derivation: "concat(STUDYID, '-', SITEID, '-', person_id)"
+    description: "Unique Subject Identifier"
+    required: true
+    
+  SUBJID:
+    source: person.person_id
+    transform: to_string
+    description: "Subject Identifier for the Study"
+    required: true
+    
+  SITEID:
+    source: derived
+    derivation: "extract_site_from_care_site"
+    default: "001"
+    description: "Study Site Identifier"
+    
+  # Demographics
+  AGE:
+    source: person.year_of_birth
+    transform: calculate_age
+    reference_date: "{reference_date}"
+    description: "Age"
+    data_type: integer
+    
+  AGEU:
+    source: constant
+    value: "YEARS"
+    description: "Age Units"
+    cdisc_ct: "AGEU"
+    
+  SEX:
+    source: person.gender_concept_id
+    mapping:
+      8507: "M"      # MALE
+      8532: "F"      # FEMALE
+      8551: "U"      # UNKNOWN
+      8521: "UNDIFFERENTIATED"
+      default: "U"
+    description: "Sex"
+    required: true
+    cdisc_ct: "SEX"
+    
+  RACE:
+    source: person.race_concept_id
+    mapping:
+      8657: "AMERICAN INDIAN OR ALASKA NATIVE"
+      8515: "ASIAN"
+      8516: "BLACK OR AFRICAN AMERICAN"
+      8557: "NATIVE HAWAIIAN OR OTHER PACIFIC ISLANDER"
+      8527: "WHITE"
+      8522: "OTHER"
+      44814649: "MULTIPLE"
+      default: "NOT REPORTED"
+    description: "Race"
+    cdisc_ct: "RACE"
+    
+  ETHNIC:
+    source: person.ethnicity_concept_id
+    mapping:
+      38003563: "HISPANIC OR LATINO"
+      38003564: "NOT HISPANIC OR LATINO"
+      default: "NOT REPORTED"
+    description: "Ethnicity"
+    cdisc_ct: "ETHNIC"
+    
+  # Birth Information
+  BRTHDTC:
+    source: derived
+    derivation: "format_birth_date(year_of_birth, month_of_birth, day_of_birth)"
+    description: "Date/Time of Birth"
+    format: "ISO8601"
+    partial_dates: true
+    
+  # Study Dates
+  RFSTDTC:
+    source: observation_period.observation_period_start_date
+    transform: min_per_person
+    format: "ISO8601"
+    description: "Subject Reference Start Date/Time"
+    required: true
+    
+  RFENDTC:
+    source: observation_period.observation_period_end_date
+    transform: max_per_person
+    format: "ISO8601"
+    description: "Subject Reference End Date/Time"
+    
+  RFXSTDTC:
+    source: derived
+    derivation: "min(drug_exposure.drug_exposure_start_date)"
+    format: "ISO8601"
+    description: "Date/Time of First Study Treatment"
+    
+  RFXENDTC:
+    source: derived
+    derivation: "max(drug_exposure.drug_exposure_end_date)"
+    format: "ISO8601"
+    description: "Date/Time of Last Study Treatment"
+    
+  RFICDTC:
+    source: derived
+    derivation: "min(observation_period.observation_period_start_date)"
+    format: "ISO8601"
+    description: "Date/Time of Informed Consent"
+    note: "Using first observation as proxy"
+    
+  RFPENDTC:
+    source: observation_period.observation_period_end_date
+    transform: max_per_person
+    format: "ISO8601"
+    description: "Date/Time of End of Participation"
+    
+  # Death Information
+  DTHDTC:
+    source: death.death_date
+    format: "ISO8601"
+    description: "Date/Time of Death"
+    
+  DTHFL:
+    source: derived
+    derivation: "exists_in_death_table"
+    mapping:
+      true: "Y"
+      false: null
+    description: "Subject Death Flag"
+    
+  # Treatment Information
+  # Note: These typically come from randomization data
+  # For OMOP data, may need to be derived or left null
+  ARMCD:
+    source: external
+    description: "Planned Arm Code"
+    note: "Requires study protocol or randomization data"
+    
+  ARM:
+    source: external
+    description: "Description of Planned Arm"
+    
+  ACTARMCD:
+    source: external
+    description: "Actual Arm Code"
+    
+  ACTARM:
+    source: external
+    description: "Description of Actual Arm"
+    
+  # Geographic Information
+  COUNTRY:
+    source: location.country_concept_id
+    transform: concept_to_iso3166
+    description: "Country"
+    format: "ISO3166-3"
+    
+  # DM-Specific Dates
+  DMDTC:
+    source: observation_period.observation_period_start_date
+    transform: min_per_person
+    format: "ISO8601"
+    description: "Date/Time of Collection"
+    
+  DMDY:
+    source: constant
+    value: 1
+    description: "Study Day of Collection"
+
+# Transformations
+transformations:
+  calculate_age:
+    type: function
+    function: |
+      def calculate_age(year_of_birth, month_of_birth, day_of_birth, reference_date):
+          from datetime import datetime
+          ref_date = datetime.strptime(reference_date, '%Y-%m-%d')
+          birth_year = int(year_of_birth)
+          birth_month = int(month_of_birth) if month_of_birth else 1
+          birth_day = int(day_of_birth) if day_of_birth else 1
+          
+          age = ref_date.year - birth_year
+          if ref_date.month < birth_month or (ref_date.month == birth_month and ref_date.day < birth_day):
+              age -= 1
+          return age
+  
+  format_birth_date:
+    type: function
+    function: |
+      def format_birth_date(year, month, day):
+          import pandas as pd
+          if pd.isna(year):
+              return None
+          year_str = f"{int(year):04d}"
+          if pd.isna(month):
+              return year_str
+          month_str = f"{int(month):02d}"
+          if pd.isna(day):
+              return f"{year_str}-{month_str}"
+          day_str = f"{int(day):02d}"
+          return f"{year_str}-{month_str}-{day_str}"
+  
+  extract_site_from_care_site:
+    type: lookup
+    source_column: care_site_id
+    lookup_table: care_site_mapping
+    default: "001"
+  
+  concept_to_iso3166:
+    type: lookup
+    source_column: country_concept_id
+    lookup_table: country_iso_mapping
+
+# Data Quality Rules
+quality_rules:
+  - rule: age_range
+    check: AGE >= 0 AND AGE <= 120
+    severity: error
+    message: "Age must be between 0 and 120"
+    
+  - rule: sex_values
+    check: SEX IN ('M', 'F', 'U', 'UNDIFFERENTIATED')
+    severity: error
+    message: "Invalid SEX value"
+    
+  - rule: race_ct
+    check: RACE IN (cdisc_ct.RACE)
+    severity: warning
+    message: "RACE not in CDISC controlled terminology"
+    
+  - rule: date_chronology
+    check: RFSTDTC <= RFENDTC
+    severity: error
+    message: "Reference start date must be before or equal to end date"
+    
+  - rule: death_consistency
+    check: IF DTHFL='Y' THEN DTHDTC IS NOT NULL
+    severity: error
+    message: "Death flag set but death date missing"
+    
+  - rule: usubjid_unique
+    check: UNIQUE(USUBJID)
+    severity: error
+    message: "USUBJID must be unique"
+
+# Validation Rules
+validation:
+  required_variables:
+    - STUDYID
+    - DOMAIN
+    - USUBJID
+    - SUBJID
+    - RFSTDTC
+    - AGE
+    - SEX
+    
+  conditional_requirements:
+    - condition: DTHFL = 'Y'
+      required: DTHDTC
+      
+  uniqueness:
+    - USUBJID
+    
+  controlled_terminology:
+    - variable: SEX
+      codelist: SEX
+    - variable: RACE
+      codelist: RACE
+    - variable: ETHNIC
+      codelist: ETHNIC
+    - variable: AGEU
+      codelist: AGEU
+
+# Supplemental Qualifiers (SUPP)
+supplemental_qualifiers:
+  - qnam: BIRTHCOUNTRY
+    qlabel: "Birth Country"
+    source: person.location_id
+    transform: location_to_country
+    
+  - qnam: OCCUPATION
+    qlabel: "Occupation"
+    source: observation
+    filter: observation_concept_id = occupation_concept
+    
+  - qnam: EDUCATION
+    qlabel: "Education Level"
+    source: observation
+    filter: observation_concept_id = education_concept
+
+# Notes and Assumptions
+notes: |
+  1. OMOP does not have native support for study arms/randomization
+     - ARM variables may need external data or remain null
+  
+  2. Reference dates (RFSTDTC, RFENDTC) derived from observation_period
+     - May not align with clinical trial concepts
+     - Consider using earliest drug_exposure for RFXSTDTC
+  
+  3. Site information typically not in OMOP PERSON table
+     - Derive from care_site or use default
+  
+  4. Informed consent date (RFICDTC) not in OMOP
+     - Using observation start as proxy
+     - May need external data for accuracy
+  
+  5. Birth date granularity varies in OMOP
+     - Year always present
+     - Month/day may be missing
+     - SDTM allows partial dates (handled by format_birth_date)
+
+# Cross-Domain Dependencies
+dependencies:
+  - domain: DS
+    purpose: "Disposition information affects RFENDTC, RFPENDTC"
+    
+  - domain: EX
+    purpose: "Exposure dates for RFXSTDTC, RFXENDTC"
+    
+  - domain: SV
+    purpose: "Visit dates may refine reference dates"

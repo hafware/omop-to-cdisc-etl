@@ -1,0 +1,311 @@
+# Study Configuration for OMOP to CDISC ETL
+# Example configuration - modify for your specific study
+
+study_info:
+  study_id: "STUDY001"
+  study_name: "Real-World Evidence Study from OMOP Data"
+  sponsor: "ACME Pharmaceuticals"
+  protocol_number: "PROTO-2024-001"
+  indication: "Diabetes Type 2"
+  
+  # Reference dates
+  study_start_date: "2020-01-01"
+  study_end_date: "2024-12-31"
+  data_cutoff_date: "2024-12-31"
+  
+  # For age calculation in DM
+  reference_date: "2020-01-01"  # Typically enrollment/consent date
+
+# OMOP Database Configuration
+omop_database:
+  type: "postgresql"  # postgresql, mssql, oracle
+  host: "localhost"
+  port: 5432
+  database: "omop_cdm"
+  username: "omop_user"
+  password: "secure_password"
+  schema: "cdm_v5"
+  
+  # Optional: Filter to specific cohort
+  cohort_definition_id: null  # Use null for all patients
+  
+  # Optional: Person ID list for subset
+  person_ids_file: null  # Path to CSV with person_ids
+
+# Output Configuration
+output:
+  base_path: "output"
+  
+  # Subdirectories
+  sdtm_path: "output/sdtm"
+  adam_path: "output/adam"
+  logs_path: "output/logs"
+  validation_path: "output/validation"
+  
+  # File formats
+  format: "csv"  # csv, sas7bdat, xpt
+  csv_delimiter: ","
+  encoding: "utf-8"
+  
+  # File naming convention
+  # {domain}_{studyid}_{date}.{format}
+  file_pattern: "{domain}_{studyid}.csv"
+  
+  # Include metadata
+  include_spec: true  # Generate define.xml
+  include_acrf: false  # Annotated CRF
+
+# Mapping Configuration
+mappings:
+  # Mapping files directory
+  mapping_path: "mappings"
+  
+  # Vocabulary mappings
+  terminology_mappings:
+    # OMOP Standard Vocabularies to CDISC CT
+    race_mapping: "mappings/race_map.yaml"
+    ethnicity_mapping: "mappings/ethnicity_map.yaml"
+    
+    # Medical coding
+    condition_to_meddra: "mappings/condition_meddra.yaml"
+    drug_to_whodrug: "mappings/drug_whodrug.yaml"
+    measurement_to_loinc: "mappings/measurement_loinc.yaml"
+    
+    # Units conversion
+    unit_conversion: "mappings/unit_ucum.yaml"
+  
+  # Domain-specific mappings
+  domain_mappings:
+    DM: "mappings/demographics.yaml"
+    SV: "mappings/visits.yaml"
+    MH: "mappings/medical_history.yaml"
+    CM: "mappings/conmeds.yaml"
+    EX: "mappings/exposure.yaml"
+    LB: "mappings/laboratory.yaml"
+    VS: "mappings/vital_signs.yaml"
+    AE: "mappings/adverse_events.yaml"
+
+# SDTM Configuration
+sdtm:
+  # Domains to generate
+  domains:
+    - DM  # Demographics
+    - SV  # Subject Visits
+    - MH  # Medical History
+    - CM  # Concomitant Medications
+    - EX  # Exposure
+    - PR  # Procedures
+    - LB  # Laboratory Results
+    - VS  # Vital Signs
+    - EG  # ECG
+    - QS  # Questionnaires
+    - AE  # Adverse Events
+    - DS  # Disposition
+    - SE  # Subject Elements
+  
+  # SDTM Implementation Guide version
+  ig_version: "3.4"
+  
+  # Controlled Terminology version
+  ct_version: "2024-09-27"
+  
+  # Supplemental Qualifiers
+  create_supp: true
+  
+  # Comments dataset
+  create_co: false
+
+# ADaM Configuration
+adam:
+  # Datasets to generate
+  datasets:
+    - ADSL  # Subject-Level Analysis Dataset
+    - ADAE  # Adverse Events Analysis
+    - ADLB  # Laboratory Analysis
+    - ADVS  # Vital Signs Analysis
+    - ADCM  # Concomitant Medications
+    - ADEX  # Exposure Analysis
+  
+  # ADaM Implementation Guide version
+  ig_version: "1.3"
+  
+  # Derivation flags
+  derive_baseline_flags: true
+  derive_change_from_baseline: true
+  derive_worst_case: true
+  
+  # Analysis windows
+  baseline_window:
+    days_before: 28
+    days_after: 0
+  
+  # Last observation carried forward
+  use_locf: false
+
+# Validation Configuration
+validation:
+  # Validation rules
+  rules_path: "config/validation_rules.yaml"
+  
+  # Conformance checks
+  check_required_variables: true
+  check_variable_types: true
+  check_controlled_terms: true
+  check_date_formats: true
+  check_cross_domain: true
+  
+  # Pinnacle 21 validation (if installed)
+  use_pinnacle21: false
+  pinnacle21_path: null
+  
+  # Custom validation scripts
+  custom_validators:
+    - "validators/custom_dm_checks.py"
+    - "validators/custom_ae_checks.py"
+
+# Processing Options
+processing:
+  # Parallel processing
+  use_parallel: true
+  max_workers: 4
+  
+  # Chunk size for large datasets
+  chunk_size: 10000
+  
+  # Memory optimization
+  use_low_memory: false
+  
+  # Progress tracking
+  show_progress: true
+  
+  # Error handling
+  stop_on_error: false
+  log_errors: true
+
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  
+  # Log file
+  log_file: "output/logs/etl_{timestamp}.log"
+  
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  
+  # Separate error log
+  error_log: "output/logs/errors_{timestamp}.log"
+
+# Site Configuration
+sites:
+  # Site mapping (if applicable)
+  # Maps OMOP care_site_id to SDTM SITEID
+  site_mapping:
+    1001: "001"
+    1002: "002"
+    1003: "003"
+  
+  # Default site for unmapped
+  default_site: "999"
+
+# Treatment Configuration
+treatments:
+  # Treatment mapping (for studies with specific interventions)
+  # Maps OMOP drug_concept_id to treatment arms
+  treatment_mapping:
+    # Example: Drug A (concept_id: 1234567) = Active Treatment
+    1234567:
+      armcd: "TRT"
+      arm: "Treatment Arm"
+    
+    # Placebo
+    0:
+      armcd: "PLB"
+      arm: "Placebo"
+  
+  # Study drug identification
+  study_drugs:
+    - 1234567  # Drug A concept_id
+  
+  # Concomitant medication rules
+  conmed_start_days: -28  # Relative to first study drug
+  conmed_end_days: 30     # Relative to last study drug
+
+# Visit Mapping
+visits:
+  # Map OMOP visit types to protocol visits
+  visit_mapping:
+    # OMOP visit_concept_id -> VISITNUM, VISIT
+    9201:  # Inpatient Visit
+      visitnum: 1
+      visit: "SCREENING"
+    9202:  # Outpatient Visit
+      visitnum: 2
+      visit: "BASELINE"
+    9203:  # Emergency Room
+      visitnum: 99
+      visit: "UNSCHEDULED"
+  
+  # Window for visit assignment (days)
+  visit_windows:
+    SCREENING: [-7, 0]
+    BASELINE: [0, 3]
+    WEEK_4: [21, 35]
+    WEEK_12: [77, 91]
+    EOT: [168, 182]  # End of Treatment
+
+# Endpoint Configuration
+endpoints:
+  # Primary endpoint
+  primary:
+    name: "HbA1c Change from Baseline"
+    test: "HbA1c"
+    loinc_code: "4548-4"
+    timepoint: "WEEK_12"
+  
+  # Secondary endpoints
+  secondary:
+    - name: "Fasting Glucose Change"
+      test: "Glucose"
+      loinc_code: "1558-6"
+      timepoint: "WEEK_12"
+
+# Data Quality Rules
+quality_checks:
+  # Date consistency checks
+  check_chronology: true
+  
+  # Value range checks
+  check_ranges:
+    AGE: [0, 120]
+    WEIGHT: [20, 300]
+    HEIGHT: [100, 250]
+    BMI: [10, 80]
+  
+  # Missingness thresholds
+  max_missing_percent:
+    required_variables: 0
+    expected_variables: 10
+    optional_variables: 50
+  
+  # Outlier detection
+  detect_outliers: true
+  outlier_method: "iqr"  # iqr, zscore
+  outlier_threshold: 3
+
+# Metadata
+metadata:
+  # Study metadata for define.xml
+  define_version: "2.1"
+  
+  # Sponsor information
+  sponsor_name: "ACME Pharmaceuticals"
+  sponsor_contact: "clinicaldata@acme.com"
+  
+  # Creation date
+  creation_date: "auto"  # auto or specific date
+  
+  # Comments
+  comments: |
+    This dataset was generated from OMOP-CDM data using automated ETL process.
+    Source: OMOP Common Data Model v5.4
+    Target: CDISC SDTM v3.4 and ADaM v1.3
